@@ -1,1 +1,976 @@
+بما أنك دخلت على **GitHub**، خلنا نرتبها خطوة بخطوة عشان تبني الملف صح وتنشره كتطبيق شغال، وبعدها تلقى الكود الكامل تحت جاهز للنسخ.
 
+---
+
+### الخطوة 1: إنشاء المستودع (Repository) في GitHub
+
+1. من الصفحة الرئيسية في GitHub، اضغط على زر **+** في الأعلى واختر **New repository** (أو اضغط **Create repository**).
+2. اكتب اسم المستودع، مثلاً: `injazi-tasks`.
+3. خلّه **Public** عشان يشتغل معك **GitHub Pages** مجاناً.
+4. فعّل خيار **Add a README file** (اختياري، ومفيد لتوثيق مشروعك).
+5. اضغط **Create repository**.
+
+---
+
+### الخطوة 2: بناء ملف `index.html` داخل المستودع
+
+1. داخل المستودع الجديد، اضغط على **Add file** ثم اختر **Create new file**.
+2. في خانة اسم الملف فوق، اكتب:
+```text
+index.html
+
+```
+
+
+3. انسخ الكود البرمجي الكامل من الأسفل والصقه داخل مساحة الكتابة الكبيرة.
+4. انزل للأسفل واضغط **Commit changes...** ثم **Commit changes** لحفظ الملف.
+
+---
+
+### الخطوة 3: تشغيل التطبيق كرابط مباشر (GitHub Pages)
+
+1. ادخل على تبويب **Settings** في أعلى صفحة المستودع.
+2. من القائمة الجانبية اليسرى، اضغط على **Pages**.
+3. تحت **Build and deployment** ← **Branch**، اختر **`main`** و **`/(root)`** ثم اضغط **Save**.
+4. انتظر دقيقة أو دقيقتين وحدّث الصفحة، وبيظهر لك رابط مباشر مثل:
+`[https://اسم-حسابك.github.io/injazi-tasks/](https://اسم-حسابك.github.io/injazi-tasks/)`
+
+---
+
+### الكود البرمجي الكامل لتطبيق المهام (`index.html`)
+
+يجمع هذا الكود بين الهيكل الأربع-صفحي (**اليوم**، **الأيام والأسبوع**، **المنجزة**، و**الإحصائيات**)، مع بداية فارغة بدون أقسام أو مهام مفروضة مسبقاً، وإضافة/تعديل/حذف **الأقسام الخاصة بك** و**المهام** و**المهام الفرعية**، ومؤقت تركيز (**Pomodoro**)، والبحث والفلترة، وتصدير واستيراد البيانات (`JSON`)، والوضع الليلي/النهاري، مع حفظ تلقائي في المتصفح:
+
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إنجازي — تطبيق إدارة المهام اليومية</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Tahoma', 'Segoe UI', 'Arial', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Tahoma', 'Segoe UI', Arial, sans-serif;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <div id="app" class="max-w-6xl mx-auto px-4 py-5 pb-28">
+    <!-- الشريط العلوي -->
+    <header class="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm mb-5">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-600 text-white font-bold text-lg">✓</span>
+          <h1 class="text-xl sm:text-2xl font-bold">إنجازي</h1>
+        </div>
+        <p id="current-date-label" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1"></p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openCategoryModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900 transition">
+          + قسم جديد
+        </button>
+        <button onclick="exportData()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+          تصدير JSON
+        </button>
+        <label class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition cursor-pointer">
+          استيراد JSON
+          <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
+        </label>
+        <button onclick="toggleTheme()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-100 text-amber-900 hover:bg-amber-200 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700 transition" title="تبديل الوضع الليلي والنهاري">
+          <span id="theme-icon">☀️ / 🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- شريط التقدم اليومي + مؤقت التركيز -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+      <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm font-bold">نسبة إنجاز اليوم</span>
+          <span id="progress-text" class="text-sm font-bold text-emerald-600 dark:text-emerald-400">0% (0 / 0)</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+          <div id="progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-3 text-xs text-slate-500 dark:text-slate-400">
+          <span id="active-filter-summary">بدون مهام مضافة حتى الآن — اضغط (+) لإضافة أول مهمة</span>
+          <button onclick="openTaskModal()" class="text-emerald-600 dark:text-emerald-400 font-bold hover:underline">+ إضافة مهمة جديدة</button>
+        </div>
+      </div>
+
+      <!-- مؤقت التركيز Pomodoro -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-bold">مؤقت التركيز (25 د)</span>
+          <span id="pomodoro-status" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">متوقف</span>
+        </div>
+        <div id="pomodoro-display" class="text-3xl font-extrabold text-center my-2 tracking-wider">25:00</div>
+        <div class="flex items-center justify-center gap-2">
+          <button onclick="togglePomodoro()" id="pomodoro-btn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+            بدء
+          </button>
+          <button onclick="resetPomodoro()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+            إعادة ضبط
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- التنقل بين الصفحات الأربع -->
+    <nav class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2 shadow-sm mb-5">
+      <button data-page="today" onclick="switchPage('today')" class="nav-btn py-2.5 px-3 rounded-xl text-sm font-bold transition">
+        مهام اليوم
+      </button>
+      <button data-page="days" onclick="switchPage('days')" class="nav-btn py-2.5 px-3 rounded-xl text-sm font-bold transition">
+        الأيام والأسبوع
+      </button>
+      <button data-page="completed" onclick="switchPage('completed')" class="nav-btn py-2.5 px-3 rounded-xl text-sm font-bold transition">
+        المنجزة
+      </button>
+      <button data-page="stats" onclick="switchPage('stats')" class="nav-btn py-2.5 px-3 rounded-xl text-sm font-bold transition">
+        الإحصائيات
+      </button>
+    </nav>
+
+    <!-- شريط البحث والفلترة + إدارة الأقسام السريعة -->
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm mb-5 space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <input id="search-input" type="text" oninput="render()" placeholder="ابحث في المهام أو الملاحظات..."
+          class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-emerald-500 outline-none text-sm" />
+
+        <select id="filter-category" onchange="render()"
+          class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-emerald-500 outline-none text-sm">
+          <option value="ALL">كل الأقسام</option>
+          <option value="NONE">بدون قسم</option>
+        </select>
+
+        <select id="filter-priority" onchange="render()"
+          class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-emerald-500 outline-none text-sm">
+          <option value="ALL">كل الأولويات</option>
+          <option value="high">عاجل</option>
+          <option value="medium">متوسط</option>
+          <option value="low">عادي</option>
+        </select>
+      </div>
+
+      <!-- أقسام المستخدم الخاصة -->
+      <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-slate-500 dark:text-slate-400">أقسامك المخصصة:</span>
+          <button onclick="openCategoryModal()" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">+ إضافة قسم</button>
+        </div>
+        <div id="custom-categories-bar" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- محتوى الصفحة النشطة -->
+    <main id="page-content"></main>
+  </div>
+
+  <!-- زر الإضافة السريعة العائم (+) -->
+  <button onclick="openTaskModal()" aria-label="إضافة مهمة"
+    class="fixed bottom-6 left-6 w-14 h-14 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-3xl font-bold shadow-lg flex items-center justify-center transition transform hover:scale-105 z-40">
+    +
+  </button>
+
+  <!-- نافذة إضافة / تعديل مهمة -->
+  <div id="task-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg p-5 shadow-xl max-h-[90vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="task-modal-title" class="text-lg font-bold">إضافة مهمة جديدة</h2>
+        <button onclick="closeTaskModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl">✕</button>
+      </div>
+
+      <form id="task-form" onsubmit="saveTask(event)" class="space-y-3.5">
+        <input type="hidden" id="task-id" />
+
+        <div>
+          <label class="block text-xs font-bold mb-1">عنوان المهمة *</label>
+          <input id="task-title" type="text" required placeholder="مثال: مراجعة الفصل الثالث"
+            class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 outline-none text-sm focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">التاريخ</label>
+            <input id="task-date" type="date"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 outline-none text-sm focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">الأولوية</label>
+            <select id="task-priority"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 outline-none text-sm focus:ring-2 focus:ring-emerald-500">
+              <option value="medium">متوسط</option>
+              <option value="high">عاجل</option>
+              <option value="low">عادي</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-bold">القسم</label>
+            <button type="button" onclick="quickCreateCategoryFromModal()" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+              + إنشاء قسم جديد الآن
+            </button>
+          </div>
+          <select id="task-category"
+            class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 outline-none text-sm focus:ring-2 focus:ring-emerald-500">
+            <option value="">بدون قسم</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">ملاحظات إضافية</label>
+          <textarea id="task-notes" rows="2" placeholder="تفاصيل إضافية أو روابط..."
+            class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 outline-none text-sm focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+
+        <!-- المهام الفرعية -->
+        <div>
+          <label class="block text-xs font-bold mb-1">المهام الفرعية (خطوات التنفيذ)</label>
+          <div class="flex gap-2 mb-2">
+            <input id="subtask-input" type="text" placeholder="أضف خطوة فرعية..."
+              class="flex-1 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 outline-none text-sm" />
+            <button type="button" onclick="addSubtaskDraft()" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold">
+              إضافة خطوة
+            </button>
+          </div>
+          <ul id="subtask-draft-list" class="space-y-1.5 text-xs"></ul>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeTaskModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">
+            إلغاء
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">
+            حفظ المهمة
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة إضافة / تعديل قسم -->
+  <div id="category-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="category-modal-title" class="text-lg font-bold">إنشاء قسم جديد</h2>
+        <button onclick="closeCategoryModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl">✕</button>
+      </div>
+
+      <form id="category-form" onsubmit="saveCategory(event)" class="space-y-3.5">
+        <input type="hidden" id="category-id" />
+        <div>
+          <label class="block text-xs font-bold mb-1">اسم القسم *</label>
+          <input id="category-name" type="text" required placeholder="اكتب اسم القسم الذي تريده..."
+            class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 outline-none text-sm focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">لون القسم</label>
+          <div class="flex items-center gap-3">
+            <input id="category-color" type="color" value="#6366f1" class="w-12 h-10 rounded-lg cursor-pointer bg-transparent" />
+            <span class="text-xs text-slate-500 dark:text-slate-400">اختر لوناً يميز هذا القسم</span>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeCategoryModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">
+            إلغاء
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">
+            حفظ القسم
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'injazi_tasks_v2_data';
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      return local.toISOString().slice(0, 10);
+    }
+
+    // بداية فارغة تماماً بدون أي مهام أو أقسام مفروضة مسبقاً
+    let state = {
+      theme: 'dark',
+      page: 'today',
+      selectedDay: getTodayISO(),
+      categories: [],
+      tasks: []
+    };
+
+    let subtaskDrafts = [];
+    let pomodoroSeconds = 25 * 60;
+    let pomodoroInterval = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = {
+            theme: parsed.theme || 'dark',
+            page: parsed.page || 'today',
+            selectedDay: parsed.selectedDay || getTodayISO(),
+            categories: Array.isArray(parsed.categories) ? parsed.categories : [],
+            tasks: Array.isArray(parsed.tasks) ? parsed.tasks : []
+          };
+        }
+      } catch (e) {
+        console.error('Error loading state:', e);
+      }
+      applyTheme();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function applyTheme() {
+      const root = document.documentElement;
+      if (state.theme === 'dark') {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+      saveState();
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+    }
+
+    function switchPage(page) {
+      state.page = page;
+      saveState();
+      render();
+    }
+
+    function getCategoryById(id) {
+      return state.categories.find(c => c.id === id) || null;
+    }
+
+    function priorityLabel(p) {
+      if (p === 'high') return { text: 'عاجل', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300' };
+      if (p === 'low') return { text: 'عادي', cls: 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300' };
+      return { text: 'متوسط', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' };
+    }
+
+    function getFilteredTasks() {
+      const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+      const catFilter = document.getElementById('filter-category')?.value || 'ALL';
+      const prioFilter = document.getElementById('filter-priority')?.value || 'ALL';
+
+      return state.tasks.filter(t => {
+        const matchesQuery = !q ||
+          t.title.toLowerCase().includes(q) ||
+          (t.notes || '').toLowerCase().includes(q);
+        const matchesCat = catFilter === 'ALL' ||
+          (catFilter === 'NONE' && !t.categoryId) ||
+          t.categoryId === catFilter;
+        const matchesPrio = prioFilter === 'ALL' || t.priority === prioFilter;
+        return matchesQuery && matchesCat && matchesPrio;
+      });
+    }
+
+    function updateHeaderAndProgress() {
+      const today = getTodayISO();
+      const dateObj = new Date(today + 'T00:00:00');
+      document.getElementById('current-date-label').textContent =
+        dateObj.toLocaleDateString('ar-SA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+      const todayTasks = state.tasks.filter(t => t.date === today);
+      const doneToday = todayTasks.filter(t => t.completed).length;
+      const totalToday = todayTasks.length;
+      const pct = totalToday === 0 ? 0 : Math.round((doneToday / totalToday) * 100);
+
+      document.getElementById('progress-text').textContent = `${pct}% (${doneToday} / ${totalToday})`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+
+      const summaryEl = document.getElementById('active-filter-summary');
+      if (state.tasks.length === 0 && state.categories.length === 0) {
+        summaryEl.textContent = 'ابدأ بإنشاء أقسامك الخاصة وإضافة مهامك اليومية';
+      } else {
+        summaryEl.textContent = `إجمالي المهام: ${state.tasks.length} | عدد الأقسام: ${state.categories.length}`;
+      }
+
+      // تحديث قائمة الفلترة بالأقسام
+      const filterCatSelect = document.getElementById('filter-category');
+      const currentVal = filterCatSelect.value;
+      filterCatSelect.innerHTML = `
+        <option value="ALL">كل الأقسام</option>
+        <option value="NONE">بدون قسم</option>
+        ${state.categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}
+      `;
+      if ([...filterCatSelect.options].some(o => o.value === currentVal)) {
+        filterCatSelect.value = currentVal;
+      }
+
+      // عرض الأقسام المخصصة
+      const catsBar = document.getElementById('custom-categories-bar');
+      if (state.categories.length === 0) {
+        catsBar.innerHTML = `<span class="text-xs text-slate-400">لم تقم بإضافة أقسام بعد.</span>`;
+      } else {
+        catsBar.innerHTML = state.categories.map(c => `
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70">
+            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${c.color}"></span>
+            <span>${escapeHtml(c.name)}</span>
+            <button onclick="openCategoryModal('${c.id}')" class="text-slate-400 hover:text-indigo-500 mr-1" title="تعديل القسم">✎</button>
+            <button onclick="deleteCategory('${c.id}')" class="text-slate-400 hover:text-rose-500" title="حذف القسم">✕</button>
+          </div>
+        `).join('');
+      }
+
+      // تمييز زر الصفحة النشطة
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.page === state.page;
+        btn.className = `nav-btn py-2.5 px-3 rounded-xl text-sm font-bold transition ${
+          isActive
+            ? 'bg-emerald-600 text-white shadow-sm'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+        }`;
+      });
+    }
+
+    function renderTaskCard(task) {
+      const cat = getCategoryById(task.categoryId);
+      const prio = priorityLabel(task.priority);
+      const subtasks = task.subtasks || [];
+      const doneSubtasks = subtasks.filter(s => s.done).length;
+
+      return `
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm transition hover:border-slate-300 dark:hover:border-slate-700">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTaskComplete('${task.id}')"
+                class="mt-1 w-5 h-5 rounded accent-emerald-600 cursor-pointer" />
+              <div>
+                <h3 class="font-bold text-base ${task.completed ? 'line-through text-slate-400 dark:text-slate-500' : ''}">
+                  ${escapeHtml(task.title)}
+                </h3>
+                ${task.notes ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(task.notes)}</p>` : ''}
+                <div class="flex flex-wrap items-center gap-2 mt-2">
+                  <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold ${prio.cls}">${prio.text}</span>
+                  ${cat ? `
+                    <span class="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-semibold bg-slate-100 dark:bg-slate-800">
+                      <span class="w-2 h-2 rounded-full" style="background:${cat.color}"></span>
+                      ${escapeHtml(cat.name)}
+                    </span>
+                  ` : `<span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">بدون قسم</span>`}
+                  <span class="text-xs text-slate-400">📅 ${task.date}</span>
+                  ${subtasks.length > 0 ? `<span class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">☑ ${doneSubtasks}/${subtasks.length}</span>` : ''}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openTaskModal('${task.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">
+                تعديل
+              </button>
+              <button onclick="deleteTask('${task.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-950 dark:text-rose-300">
+                حذف
+              </button>
+            </div>
+          </div>
+
+          ${subtasks.length > 0 ? `
+            <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5 pr-8">
+              ${subtasks.map((st, idx) => `
+                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                  <input type="checkbox" ${st.done ? 'checked' : ''} onchange="toggleSubtask('${task.id}', ${idx})" class="rounded accent-emerald-600" />
+                  <span class="${st.done ? 'line-through text-slate-400' : ''}">${escapeHtml(st.text)}</span>
+                </label>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderEmptyState(message) {
+      return `
+        <div class="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-10 text-center">
+          <p class="text-slate-500 dark:text-slate-400 text-sm mb-4">${message}</p>
+          <button onclick="openTaskModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">
+            + إضافة مهمة الآن
+          </button>
+        </div>
+      `;
+    }
+
+    function render() {
+      updateHeaderAndProgress();
+      const container = document.getElementById('page-content');
+      const filtered = getFilteredTasks();
+      const today = getTodayISO();
+
+      if (state.page === 'today') {
+        const todayTasks = filtered.filter(t => t.date === today);
+        container.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold">مهام اليوم (${todayTasks.length})</h2>
+            </div>
+            ${todayTasks.length ? todayTasks.map(renderTaskCard).join('') : renderEmptyState('لا توجد مهام مسجلة لليوم. اضغط على (+) لإضافة مهمة.')}
+          </div>
+        `;
+      } else if (state.page === 'days') {
+        const selected = state.selectedDay || today;
+        const dayTasks = filtered.filter(t => t.date === selected);
+
+        // توليد 7 أيام تبدأ من اليوم
+        const weekDays = Array.from({ length: 7 }, (_, i) => {
+          const d = new Date(today + 'T00:00:00');
+          d.setDate(d.getDate() + i);
+          const offset = d.getTimezoneOffset();
+          const iso = new Date(d.getTime() - offset * 60000).toISOString().slice(0, 10);
+          return {
+            iso,
+            label: d.toLocaleDateString('ar-SA', { weekday: 'short', month: 'numeric', day: 'numeric' }),
+            count: state.tasks.filter(t => t.date === iso).length
+          };
+        });
+
+        container.innerHTML = `
+          <div class="space-y-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 class="text-base font-bold">اختر يوماً لاستعراض أو إضافة مهام</h2>
+                <input type="date" value="${selected}" onchange="selectDay(this.value)"
+                  class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold outline-none" />
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-7 gap-2">
+                ${weekDays.map(w => `
+                  <button onclick="selectDay('${w.iso}')" class="p-2.5 rounded-xl border text-center transition ${
+                    w.iso === selected
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 hover:border-emerald-500'
+                  }">
+                    <div class="text-xs font-bold">${w.label}</div>
+                    <div class="text-[11px] opacity-80 mt-0.5">${w.count} مهام</div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-base">مهام يوم ${selected} (${dayTasks.length})</h3>
+              <button onclick="openTaskModal(null, '${selected}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">
+                + مهمة في هذا اليوم
+              </button>
+            </div>
+
+            <div class="space-y-3">
+              ${dayTasks.length ? dayTasks.map(renderTaskCard).join('') : renderEmptyState('لا توجد مهام في هذا اليوم.')}
+            </div>
+          </div>
+        `;
+      } else if (state.page === 'completed') {
+        const doneTasks = filtered.filter(t => t.completed);
+        container.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold">المهام المنجزة (${doneTasks.length})</h2>
+              ${doneTasks.length ? `<button onclick="clearCompletedTasks()" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-300 text-xs font-bold">حذف المنجزة</button>` : ''}
+            </div>
+            ${doneTasks.length ? doneTasks.map(renderTaskCard).join('') : renderEmptyState('لم يتم إنجاز أي مهمة بعد.')}
+          </div>
+        `;
+      } else if (state.page === 'stats') {
+        const total = state.tasks.length;
+        const completed = state.tasks.filter(t => t.completed).length;
+        const pending = total - completed;
+        const rate = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+        container.innerHTML = `
+          <div class="space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+                <div class="text-xs text-slate-500">إجمالي المهام</div>
+                <div class="text-2xl font-extrabold mt-1">${total}</div>
+              </div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+                <div class="text-xs text-slate-500">المنجزة</div>
+                <div class="text-2xl font-extrabold text-emerald-600 mt-1">${completed}</div>
+              </div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+                <div class="text-xs text-slate-500">المتبقية</div>
+                <div class="text-2xl font-extrabold text-amber-500 mt-1">${pending}</div>
+              </div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+                <div class="text-xs text-slate-500">نسبة الإنجاز الكلية</div>
+                <div class="text-2xl font-extrabold text-indigo-500 mt-1">${rate}%</div>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+              <h3 class="font-bold text-base mb-3">إحصائيات الأقسام الخاصة بك</h3>
+              ${state.categories.length === 0
+                ? `<p class="text-xs text-slate-500">لا توجد أقسام مضافة لعرض إحصائياتها.</p>`
+                : `<div class="space-y-2.5">
+                    ${state.categories.map(c => {
+                      const cTasks = state.tasks.filter(t => t.categoryId === c.id);
+                      const cDone = cTasks.filter(t => t.completed).length;
+                      return `
+                        <div class="flex items-center justify-between text-sm bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl">
+                          <div class="flex items-center gap-2 font-bold">
+                            <span class="w-3 h-3 rounded-full" style="background:${c.color}"></span>
+                            <span>${escapeHtml(c.name)}</span>
+                          </div>
+                          <span class="text-xs font-semibold text-slate-500 dark:text-slate-300">منجز ${cDone} من ${cTasks.length}</span>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>`
+              }
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function selectDay(day) {
+      state.selectedDay = day;
+      saveState();
+      render();
+    }
+
+    // إدارة المهام
+    function populateTaskCategorySelect(selectedId = '') {
+      const sel = document.getElementById('task-category');
+      sel.innerHTML = `
+        <option value="">بدون قسم</option>
+        ${state.categories.map(c => `<option value="${c.id}" ${c.id === selectedId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+      `;
+    }
+
+    function openTaskModal(taskId = null, defaultDate = null) {
+      const modal = document.getElementById('task-modal');
+      const form = document.getElementById('task-form');
+      form.reset();
+
+      if (taskId) {
+        const task = state.tasks.find(t => t.id === taskId);
+        if (!task) return;
+        document.getElementById('task-modal-title').textContent = 'تعديل المهمة';
+        document.getElementById('task-id').value = task.id;
+        document.getElementById('task-title').value = task.title;
+        document.getElementById('task-date').value = task.date;
+        document.getElementById('task-priority').value = task.priority;
+        document.getElementById('task-notes').value = task.notes || '';
+        populateTaskCategorySelect(task.categoryId || '');
+        subtaskDrafts = (task.subtasks || []).map(s => ({ ...s }));
+      } else {
+        document.getElementById('task-modal-title').textContent = 'إضافة مهمة جديدة';
+        document.getElementById('task-id').value = '';
+        document.getElementById('task-date').value = defaultDate || (state.page === 'days' ? state.selectedDay : getTodayISO());
+        populateTaskCategorySelect('');
+        subtaskDrafts = [];
+      }
+
+      renderSubtaskDrafts();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTaskModal() {
+      const modal = document.getElementById('task-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function addSubtaskDraft() {
+      const input = document.getElementById('subtask-input');
+      const val = input.value.trim();
+      if (!val) return;
+      subtaskDrafts.push({ text: val, done: false });
+      input.value = '';
+      renderSubtaskDrafts();
+    }
+
+    function removeSubtaskDraft(idx) {
+      subtaskDrafts.splice(idx, 1);
+      renderSubtaskDrafts();
+    }
+
+    function renderSubtaskDrafts() {
+      const list = document.getElementById('subtask-draft-list');
+      list.innerHTML = subtaskDrafts.map((s, idx) => `
+        <li class="flex items-center justify-between bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg">
+          <span>${escapeHtml(s.text)}</span>
+          <button type="button" onclick="removeSubtaskDraft(${idx})" class="text-rose-500 font-bold">✕</button>
+        </li>
+      `).join('');
+    }
+
+    function saveTask(e) {
+      e.preventDefault();
+      const id = document.getElementById('task-id').value;
+      const title = document.getElementById('task-title').value.trim();
+      if (!title) return;
+
+      const payload = {
+        title,
+        date: document.getElementById('task-date').value || getTodayISO(),
+        priority: document.getElementById('task-priority').value,
+        categoryId: document.getElementById('task-category').value || null,
+        notes: document.getElementById('task-notes').value.trim(),
+        subtasks: subtaskDrafts
+      };
+
+      if (id) {
+        const idx = state.tasks.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          state.tasks[idx] = { ...state.tasks[idx], ...payload };
+        }
+      } else {
+        state.tasks.unshift({
+          id: 'task_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          completed: false,
+          ...payload
+        });
+      }
+
+      saveState();
+      closeTaskModal();
+      render();
+    }
+
+    function toggleTaskComplete(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      t.completed = !t.completed;
+      saveState();
+      render();
+    }
+
+    function toggleSubtask(taskId, subIdx) {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (!t || !t.subtasks || !t.subtasks[subIdx]) return;
+      t.subtasks[subIdx].done = !t.subtasks[subIdx].done;
+      saveState();
+      render();
+    }
+
+    function deleteTask(id) {
+      state.tasks = state.tasks.filter(t => t.id !== id);
+      saveState();
+      render();
+    }
+
+    function clearCompletedTasks() {
+      state.tasks = state.tasks.filter(t => !t.completed);
+      saveState();
+      render();
+    }
+
+    // إدارة الأقسام المخصصة
+    function openCategoryModal(catId = null) {
+      const modal = document.getElementById('category-modal');
+      const form = document.getElementById('category-form');
+      form.reset();
+
+      if (catId) {
+        const cat = state.categories.find(c => c.id === catId);
+        if (!cat) return;
+        document.getElementById('category-modal-title').textContent = 'تعديل القسم';
+        document.getElementById('category-id').value = cat.id;
+        document.getElementById('category-name').value = cat.name;
+        document.getElementById('category-color').value = cat.color;
+      } else {
+        document.getElementById('category-modal-title').textContent = 'إنشاء قسم جديد';
+        document.getElementById('category-id').value = '';
+        document.getElementById('category-color').value = '#6366f1';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCategoryModal() {
+      const modal = document.getElementById('category-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function quickCreateCategoryFromModal() {
+      const name = prompt('اكتب اسم القسم الجديد:');
+      if (!name || !name.trim()) return;
+      const newCat = {
+        id: 'cat_' + Date.now(),
+        name: name.trim(),
+        color: '#10b981'
+      };
+      state.categories.push(newCat);
+      saveState();
+      populateTaskCategorySelect(newCat.id);
+      render();
+    }
+
+    function saveCategory(e) {
+      e.preventDefault();
+      const id = document.getElementById('category-id').value;
+      const name = document.getElementById('category-name').value.trim();
+      const color = document.getElementById('category-color').value;
+      if (!name) return;
+
+      if (id) {
+        const idx = state.categories.findIndex(c => c.id === id);
+        if (idx !== -1) {
+          state.categories[idx] = { ...state.categories[idx], name, color };
+        }
+      } else {
+        state.categories.push({
+          id: 'cat_' + Date.now(),
+          name,
+          color
+        });
+      }
+
+      saveState();
+      closeCategoryModal();
+      render();
+    }
+
+    function deleteCategory(id) {
+      state.categories = state.categories.filter(c => c.id !== id);
+      state.tasks.forEach(t => {
+        if (t.categoryId === id) t.categoryId = null;
+      });
+      saveState();
+      render();
+    }
+
+    // مؤقت التركيز Pomodoro
+    function updatePomodoroDisplay() {
+      const mins = String(Math.floor(pomodoroSeconds / 60)).padStart(2, '0');
+      const secs = String(pomodoroSeconds % 60).padStart(2, '0');
+      document.getElementById('pomodoro-display').textContent = `${mins}:${secs}`;
+    }
+
+    function togglePomodoro() {
+      const btn = document.getElementById('pomodoro-btn');
+      const status = document.getElementById('pomodoro-status');
+
+      if (pomodoroInterval) {
+        clearInterval(pomodoroInterval);
+        pomodoroInterval = null;
+        btn.textContent = 'بدء';
+        status.textContent = 'متوقف';
+      } else {
+        btn.textContent = 'إيقاف مؤقت';
+        status.textContent = 'يعمل الآن';
+        pomodoroInterval = setInterval(() => {
+          if (pomodoroSeconds > 0) {
+            pomodoroSeconds--;
+            updatePomodoroDisplay();
+          } else {
+            clearInterval(pomodoroInterval);
+            pomodoroInterval = null;
+            btn.textContent = 'بدء';
+            status.textContent = 'انتهى الوقت!';
+            alert('انتهت جلسة التركيز (25 دقيقة)!');
+          }
+        }, 1000);
+      }
+    }
+
+    function resetPomodoro() {
+      if (pomodoroInterval) {
+        clearInterval(pomodoroInterval);
+        pomodoroInterval = null;
+      }
+      pomodoroSeconds = 25 * 60;
+      document.getElementById('pomodoro-btn').textContent = 'بدء';
+      document.getElementById('pomodoro-status').textContent = 'متوقف';
+      updatePomodoroDisplay();
+    }
+
+    // تصدير واستيراد البيانات JSON
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `injazi-backup-${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && Array.isArray(imported.tasks) && Array.isArray(imported.categories)) {
+            state = {
+              ...state,
+              theme: imported.theme || state.theme,
+              categories: imported.categories,
+              tasks: imported.tasks
+            };
+            applyTheme();
+            render();
+            alert('تم استيراد البيانات بنجاح!');
+          } else {
+            alert('ملف JSON غير متوافق مع بنية التطبيق.');
+          }
+        } catch {
+          alert('تعذر قراءة ملف JSON.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    loadState();
+    updatePomodoroDisplay();
+    render();
+  </script>
+</body>
+</html>
+
+```
+
+إذا واجهت أي خطوة أثناء إنشاء الملف أو تفعيل الرابط في GitHub، قل لي وش يطلع معك ونكمل معاً!
